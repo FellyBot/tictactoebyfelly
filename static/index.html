@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vanish — tic tac toe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/dist/tabler-icons.min.css">
+<style>
+  :root{
+    --bg:#07060B; --surface:rgba(20,18,28,0.72); --surface2:#15131E; --surface3:#1D1A28;
+    --line:#2A2636; --mint:#6EE7B7; --mint-dim:#20362B; --pink:#F472B6; --pink-dim:#3A2230;
+    --text:#F2F0FF; --muted:#8B87A6; --danger:#FF6B6B; --danger-dim:#331F1F; --gold:#F5C451;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden;}
+  #bg-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+  .orb{position:fixed;border-radius:50%;filter:blur(100px);opacity:0.22;z-index:0;pointer-events:none;}
+  .orb1{width:420px;height:420px;background:var(--mint);top:-120px;left:-100px;animation:drift1 26s ease-in-out infinite;}
+  .orb2{width:380px;height:380px;background:var(--pink);bottom:-140px;right:-80px;animation:drift2 32s ease-in-out infinite;}
+  @keyframes drift1{0%,100%{transform:translate(0,0);}50%{transform:translate(80px,60px);}}
+  @keyframes drift2{0%,100%{transform:translate(0,0);}50%{transform:translate(-70px,-50px);}}
+  #app{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:28px 20px 64px;}
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;font-weight:700;margin:0;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;}
+  .card{background:var(--surface);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;padding:22px;}
+  .btn{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;border-radius:10px;border:1px solid var(--line);background:var(--surface3);color:var(--text);padding:10px 16px;cursor:pointer;transition:transform .08s ease, border-color .15s ease;}
+  .btn:hover{border-color:var(--mint);}
+  .btn:active{transform:scale(0.97);}
+  .btn.primary{background:var(--mint);color:#0B2A1E;border-color:var(--mint);}
+  .btn.primary:hover{filter:brightness(1.05);}
+  .btn.danger{background:transparent;color:var(--danger);border-color:var(--danger-dim);}
+  .btn.danger:hover{border-color:var(--danger);}
+  .btn:disabled{opacity:0.35;cursor:not-allowed;}
+  input[type=text],input[type=number]{font-family:'Inter',sans-serif;font-size:15px;background:var(--surface3);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 13px;width:100%;}
+  input:focus{outline:none;border-color:var(--mint);}
+  input.code-input{font-family:'JetBrains Mono',monospace;font-size:22px;letter-spacing:0.3em;text-align:center;text-transform:uppercase;}
+  ::placeholder{color:var(--muted);}
+  .row{display:flex;gap:10px;}
+  .wrap{flex-wrap:wrap;}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;text-align:center;}
+  .muted{color:var(--muted);font-size:13.5px;}
+  a.link{color:var(--mint);text-decoration:none;}
+  .layout{display:flex;gap:20px;align-items:flex-start;}
+  .sidebar{width:280px;flex-shrink:0;}
+  .main{flex:1;min-width:0;}
+  @media (max-width: 800px){ .layout{flex-direction:column;} .sidebar{width:100%;} }
+  .player-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 10px;border-radius:10px;background:var(--surface3);margin-bottom:7px;gap:8px;}
+  .player-info{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 140px;}
+  .avatar{width:28px;height:28px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:700;color:var(--mint);flex-shrink:0;}
+  .player-meta{min-width:0;flex:1;}
+  .player-name{font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;}
+  .player-stats{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted);margin-top:2px;}
+  .player-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;}
+  .tag{font-family:'JetBrains Mono',monospace;font-size:10.5px;padding:2px 7px;border-radius:20px;}
+  .tag.mint{background:var(--mint-dim);color:var(--mint);}
+  .tag.wait{background:var(--surface2);color:var(--muted);border:1px solid var(--line);}
+  .player-actions{display:flex;gap:6px;flex-wrap:wrap;}
+  .player-actions .btn{padding:5px 9px;font-size:11px;}
+  #board svg{position:absolute;inset:0;pointer-events:none;}
+  .board-wrap{position:relative;margin:0 auto;}
+  .cell{position:absolute;width:33.33%;height:33.33%;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .cell span{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:var(--cell-font,60px);}
+  .cell.fading span{opacity:0.32;}
+  .cell:not(.clickable){cursor:default;}
+  .match-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;}
+  .match-tile{background:var(--surface3);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;}
+  .match-tile .vs{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:8px;}
+  .match-tile .vs b{color:var(--text);font-weight:600;}
+  .match-tile .status{font-size:11.5px;margin-top:8px;color:var(--muted);}
+  .lb-row{display:flex;align-items:center;justify-content:space-between;padding:8px 4px;font-size:13px;border-bottom:1px solid var(--line);}
+  .lb-row:last-child{border-bottom:none;}
+  .lb-rank{color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px;width:20px;flex-shrink:0;}
+  .lb-name{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;}
+  .lb-record{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);white-space:nowrap;}
+  .mode-tabs{display:flex;gap:6px;margin-bottom:16px;}
+  .mode-tab{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:12.5px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;}
+  .mode-tab.active{background:var(--surface3);color:var(--mint);border-color:var(--mint);}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--surface3);border:1px solid var(--line);padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:5;}
+  .toast.show{opacity:1;}
+  .code-display{font-family:'JetBrains Mono',monospace;font-size:32px;letter-spacing:0.25em;font-weight:600;color:var(--mint);}
+  .credit{position:fixed;bottom:14px;right:18px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);z-index:2;}
+  .credit b{color:var(--mint);font-weight:600;}
+  .sound-toggle{position:fixed;bottom:14px;left:18px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);z-index:2;background:var(--surface3);border:1px solid var(--line);border-radius:20px;padding:6px 12px;cursor:pointer;}
+  .bracket-round{display:flex;flex-direction:column;gap:10px;min-width:170px;}
+  .bracket-cols{display:flex;gap:24px;overflow-x:auto;padding-bottom:8px;}
+  .bracket-match{background:var(--surface3);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;}
+  .bracket-match .p.winner{color:var(--mint);font-weight:600;}
+  .conn-badge{position:fixed;top:14px;right:18px;font-family:'JetBrains Mono',monospace;font-size:10.5px;padding:5px 10px;border-radius:20px;z-index:3;}
+  .conn-badge.ok{background:var(--mint-dim);color:var(--mint);}
+  .conn-badge.bad{background:var(--danger-dim);color:var(--danger);}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="orb orb1"></div><div class="orb orb2"></div>
+<div id="conn-badge" class="conn-badge bad">connecting…</div>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<div class="sound-toggle" id="sound-toggle" onclick="toggleSound()">🔊 sound on</div>
+<div class="credit">made for you by <b>FellyBot</b></div>
+
+<script>
+/* ---------- websocket ---------- */
+let ws = null;
+let wsReady = false;
+let myUid = null, myCode = null, myName = '', myIsHost = false, myHostToken = null;
+let lastState = null;
+
+function wsUrl(){
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${location.host}/ws`;
+}
+function connectWS(){
+  ws = new WebSocket(wsUrl());
+  ws.onopen = () => { wsReady = true; setBadge(true); };
+  ws.onclose = () => { wsReady = false; setBadge(false); setTimeout(connectWS, 1500); };
+  ws.onerror = () => { setBadge(false); };
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if(msg.type === 'joined'){
+      myUid = msg.uid; myCode = msg.code; myIsHost = msg.isHost; myName = msg.name;
+      if(msg.hostToken) myHostToken = msg.hostToken;
+      if(!myIsHost) sfx('join');
+      render(myIsHost ? 'host' : 'player');
+    } else if(msg.type === 'state'){
+      diffAndPlaySounds(lastState, msg.state);
+      lastState = msg.state;
+      const active = document.activeElement;
+      const typing = active && document.getElementById('app').contains(active) && (active.tagName==='INPUT');
+      if(!typing) renderFromState();
+    } else if(msg.type === 'error'){
+      toast(msg.message);
+    }
+  };
+}
+function setBadge(ok){
+  const b = document.getElementById('conn-badge');
+  b.className = 'conn-badge ' + (ok ? 'ok' : 'bad');
+  b.textContent = ok ? 'connected' : 'reconnecting…';
+}
+function diffAndPlaySounds(prev, next){
+  if(!prev){ return; }
+  const prevGames = prev.games || {}, nextGames = next.games || {};
+  for(const [id,g] of Object.entries(nextGames)){
+    const pg = prevGames[id];
+    if(!pg) continue;
+    const filledBefore = pg.board.filter(Boolean).length;
+    const filledAfter = g.board.filter(Boolean).length;
+    if(g.winner && !pg.winner){
+      if(g.p1===myUid || g.p2===myUid) sfx(g.winner==='draw' ? 'draw' : 'win');
+    } else if(filledAfter > filledBefore){
+      sfx('move');
+    }
+  }
+  const prevPlayers = prev.players || {}, nextPlayers = next.players || {};
+  for(const [id,p] of Object.entries(nextPlayers)){
+    if(prevPlayers[id] && !prevPlayers[id].kicked && p.kicked && id===myUid) sfx('kick');
+  }
+}
+function send(action, data){
+  if(!wsReady){ toast('Not connected yet, try again'); return; }
+  ws.send(JSON.stringify({action, hostToken: myHostToken, ...data}));
+}
+connectWS();
+
+/* ---------- starfield ---------- */
+(function starfield(){
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let w,h,stars;
+  function size(){
+    w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight;
+    const count = Math.floor((w*h)/10000);
+    stars = Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.3+0.3,vy:Math.random()*0.1+0.03,tw:Math.random()*Math.PI*2}));
+  }
+  window.addEventListener('resize', size); size();
+  function tick(){
+    ctx.clearRect(0,0,w,h);
+    for(const s of stars){ s.y+=s.vy; s.tw+=0.02; if(s.y>h) s.y=0;
+      const a = 0.3+Math.sin(s.tw)*0.22;
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle = `rgba(242,240,255,${Math.max(0,a)})`; ctx.fill(); }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ---------- sound ---------- */
+let audioCtx = null, soundOn = true, musicNodes = null;
+function ensureAudio(){
+  if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); startMusic(); }
+  if(audioCtx.state==='suspended') audioCtx.resume();
+}
+function playTone(freq,dur,type,vol){
+  if(!soundOn||!audioCtx) return;
+  const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+  osc.type=type||'sine'; osc.frequency.value=freq;
+  gain.gain.setValueAtTime(0,audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(vol||0.06,audioCtx.currentTime+0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+dur);
+  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime+dur+0.02);
+}
+function sfx(name){
+  if(!soundOn) return; ensureAudio();
+  if(name==='move') playTone(520,0.12,'sine',0.05);
+  if(name==='win'){ playTone(660,0.15,'triangle',0.06); setTimeout(()=>playTone(880,0.2,'triangle',0.06),120); }
+  if(name==='draw') playTone(300,0.25,'sine',0.05);
+  if(name==='kick') playTone(140,0.3,'sawtooth',0.05);
+  if(name==='join') playTone(760,0.1,'sine',0.045);
+  if(name==='start'){ playTone(440,0.12,'square',0.045); setTimeout(()=>playTone(660,0.16,'square',0.045),100); }
+}
+function startMusic(){
+  if(musicNodes||!soundOn) return;
+  const notes=[130.8,164.8,196.0,246.9]; const gains=[];
+  notes.forEach(f=>{ const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+    osc.type='sine'; osc.frequency.value=f; gain.gain.value=0.012;
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); gains.push(gain); });
+  musicNodes={gains};
+}
+function toggleSound(){
+  soundOn=!soundOn;
+  document.getElementById('sound-toggle').textContent = soundOn?'🔊 sound on':'🔇 sound off';
+  if(soundOn){ ensureAudio(); if(musicNodes) musicNodes.gains.forEach(g=>g.gain.value=0.012); }
+  else if(musicNodes){ musicNodes.gains.forEach(g=>g.gain.value=0); }
+}
+
+const app = document.getElementById('app');
+const toastEl = document.getElementById('toast');
+function toast(msg){
+  toastEl.textContent=msg; toastEl.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>toastEl.classList.remove('show'),2200);
+}
+function initials(name){
+  const parts=(name||'').trim().split(/\s+/).filter(Boolean);
+  if(!parts.length) return '?';
+  return parts.slice(0,2).map(w=>w[0].toUpperCase()).join('');
+}
+async function copyToClipboard(text,label){
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){
+    const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(err){} document.body.removeChild(ta);
+  }
+  toast(`${label} copied`);
+}
+
+const MAX_MARKS = 3;
+function boardHTML(game, clickableSymbol, matchId, size, cellFont){
+  size=size||300; cellFont=cellFont||60;
+  const cells = game.board.map((v,i)=>{
+    const isOldest = clickableSymbol && v===clickableSymbol && game.marks[clickableSymbol][0]===i && game.marks[clickableSymbol].length>=MAX_MARKS;
+    const clickable = clickableSymbol && !v && !game.winner && game.turn===clickableSymbol;
+    const color = v==='X' ? 'var(--mint)' : v==='O' ? 'var(--pink)' : 'transparent';
+    return `<div class="cell ${clickable?'clickable':''} ${isOldest?'fading':''}" style="left:${(i%3)*33.333}%;top:${Math.floor(i/3)*33.333}%;--cell-font:${cellFont}px;" onclick="${clickable?`makeMove('${matchId}',${i})`:''}"><span style="color:${color}">${v||''}</span></div>`;
+  }).join('');
+  const grid = `<svg viewBox="0 0 300 300"><g stroke="var(--line)" stroke-width="2" stroke-linecap="round">
+    <path d="M 101 12 L 98 288"/><path d="M 202 10 L 199 290"/>
+    <path d="M 10 101 L 290 98"/><path d="M 12 202 L 288 199"/></g></svg>`;
+  return `<div class="board-wrap" id="board" style="width:${size}px;height:${size}px;">${grid}${cells}</div>`;
+}
+function matchStatusLine(game){
+  if(game.winner==='draw') return `<div class="status">Draw</div>`;
+  if(game.winner){
+    const winName = game.winner===game.p1symbol ? game.p1name : game.p2name;
+    return `<div class="status" style="color:${game.winner==='X'?'var(--mint)':'var(--pink)'};font-weight:600;">${winName} wins</div>`;
+  }
+  const turnName = game.turn===game.p1symbol ? game.p1name : game.p2name;
+  return `<div class="status">${turnName}'s turn (${game.turn})</div>`;
+}
+function matchTile(matchId, game, viewerUid){
+  const mySymbol = game.p1===viewerUid ? game.p1symbol : (game.p2===viewerUid ? game.p2symbol : null);
+  return `<div class="match-tile">
+    <div class="vs"><b style="color:var(--mint)">${game.p1name}</b> vs <b style="color:var(--pink)">${game.p2name}</b></div>
+    ${boardHTML(game, mySymbol, matchId, 150, 30)}
+    ${matchStatusLine(game)}
+  </div>`;
+}
+
+/* ---------- actions ---------- */
+function createRoom(){
+  const name = document.getElementById('name-input').value.trim();
+  if(!name){ toast('Enter your name first'); return; }
+  ensureAudio(); myName = name;
+  send('create_room', {name});
+}
+function joinRoom(){
+  const name = document.getElementById('name-input').value.trim();
+  const code = document.getElementById('code-input').value.trim().toUpperCase();
+  if(!name){ toast('Enter your name first'); return; }
+  if(code.length !== 4){ toast('Room code is 4 letters'); return; }
+  ensureAudio(); myName = name;
+  send('join_room', {name, code});
+}
+function reclaimHost(){
+  const code = document.getElementById('reclaim-code').value.trim().toUpperCase();
+  const token = document.getElementById('reclaim-token').value.trim();
+  myHostToken = token;
+  send('reclaim_host', {code, token});
+}
+function kickPlayer(id){ send('kick', {id}); }
+function setLobbyName(){
+  const val = document.getElementById('lobby-name-input').value.trim();
+  if(!val) return;
+  send('set_lobby_name', {value: val});
+}
+function toggleLock(){ send('toggle_lock', {}); }
+function toggleHostPlay(){ send('toggle_host_play', {}); }
+function resetLobby(){
+  if(!confirm('Reset the whole lobby? This removes every player and clears scores.')) return;
+  send('reset_lobby', {});
+}
+function autoPairOnce(){ ensureAudio(); sfx('start'); send('auto_pair', {}); }
+function startFFA(){
+  const mins = parseFloat(document.getElementById('ffa-minutes').value) || 5;
+  ensureAudio(); sfx('start');
+  send('start_ffa', {minutes: mins});
+}
+function endFFA(){ send('end_ffa', {}); }
+function backToFreeform(){ send('back_to_freeform', {}); }
+function startElimination(){ ensureAudio(); sfx('start'); send('start_elimination', {}); }
+function advanceBracketRound(){ send('advance_round', {}); }
+function makeMove(matchId, idx){ send('make_move', {matchId, idx}); }
+
+let manualPick = null;
+function pickForManual(id){
+  if(!manualPick){ manualPick = id; renderFromState(); return; }
+  if(manualPick === id){ manualPick = null; renderFromState(); return; }
+  send('set_manual_match', {p1: manualPick, p2: id});
+  manualPick = null;
+}
+
+/* ---------- rendering ---------- */
+function statBadges(id, scores){
+  const s = (scores && scores[id]) || {w:0,l:0,d:0};
+  const played = s.w+s.l+s.d;
+  return `<span class="player-stats">${s.w}W · ${s.l}L${s.d?` · ${s.d}D`:''} · ${played} played</span>`;
+}
+
+function render(view){
+  if(view === 'landing'){
+    app.innerHTML = `
+      <div class="center">
+        <p class="eyebrow">Vanishing tic tac toe</p>
+        <h1 style="font-size:30px;margin-bottom:8px;">Marks fade after three</h1>
+        <p class="muted" style="max-width:420px;margin-bottom:28px;">Each player keeps three marks on the board. Place a fourth and the oldest one disappears.</p>
+        <div class="card" style="width:100%;max-width:380px;text-align:left;">
+          <label class="muted" style="font-size:12px;">Your name</label>
+          <input type="text" id="name-input" placeholder="Enter a display name" style="margin:6px 0 16px;">
+          <div class="row" style="margin-bottom:12px;">
+            <input type="text" id="code-input" placeholder="Room code" style="flex:1;">
+            <button class="btn" onclick="joinRoom()">Join</button>
+          </div>
+          <button class="btn primary" style="width:100%;" onclick="createRoom()">Host a new room</button>
+        </div>
+        <p class="muted" style="margin-top:18px;font-size:13px;">Already hosting? <a class="link" href="#" onclick="render('reclaim');return false;">Resume hosting</a></p>
+      </div>`;
+    return;
+  }
+  if(view === 'reclaim'){
+    app.innerHTML = `
+      <div class="center">
+        <p class="eyebrow">Resume hosting</p>
+        <h1 style="font-size:24px;margin-bottom:18px;">Enter your room code + host key</h1>
+        <div class="card" style="width:100%;max-width:380px;text-align:left;">
+          <label class="muted" style="font-size:12px;">Room code</label>
+          <input type="text" id="reclaim-code" placeholder="Room code" style="margin:6px 0 14px;">
+          <label class="muted" style="font-size:12px;">Host key</label>
+          <input type="text" id="reclaim-token" placeholder="Paste your host key" style="margin:6px 0 16px;">
+          <button class="btn primary" style="width:100%;" onclick="reclaimHost()">Resume hosting</button>
+        </div>
+        <p class="muted" style="margin-top:8px;font-size:13px;"><a class="link" href="#" onclick="render('landing');return false;">Back</a></p>
+      </div>`;
+    return;
+  }
+  renderFromState();
+}
+
+function renderFromState(){
+  if(!lastState) return;
+  const s = lastState;
+  const players = Object.entries(s.players||{}).map(([id,p])=>({id,...p}));
+  const me = players.find(p=>p.id===myUid);
+  if(me && me.kicked && !myIsHost){
+    app.innerHTML = `<div class="center"><h1 style="font-size:26px;">You've been removed from this room</h1><p class="muted" style="margin-top:10px;">The host kicked you from the lobby.</p></div>`;
+    return;
+  }
+  if(myIsHost) renderHost(s, players);
+  else renderPlayer(s, players);
+}
+
+function renderHost(s, players){
+  const active = players.filter(p=>!p.kicked);
+  const games = s.games || {};
+  const busyIds = new Set();
+  Object.values(games).forEach(g=>{ if(!g.winner){ busyIds.add(g.p1); busyIds.add(g.p2); } });
+  const activeGames = Object.entries(games).filter(([id,g])=>!g.winner);
+
+  const rows = active.map(p=>{
+    const inMatch = busyIds.has(p.id);
+    return `<div class="player-row">
+      <div class="player-info">
+        <div class="avatar">${initials(p.name)}</div>
+        <div class="player-meta">
+          <span class="player-name">${p.name}${p.id===myUid?' (you)':''}</span>
+          <div class="player-tags">${inMatch?'<span class="tag mint">in match</span>':'<span class="tag wait">free</span>'}</div>
+          ${statBadges(p.id, s.scores)}
+        </div>
+      </div>
+      <div class="player-actions">
+        ${(s.mode==='freeform' && !inMatch) ? `<button class="btn ${manualPick===p.id?'primary':''}" onclick="pickForManual('${p.id}')">${manualPick===p.id?'Selected':'Match'}</button>` : ''}
+        <button class="btn danger" onclick="kickPlayer('${p.id}')">Kick</button>
+      </div>
+    </div>`;
+  }).join('') || `<p class="muted">Nobody has joined yet.</p>`;
+
+  const leaderboardRows = active
+    .map(p=>({name:p.name, ...((s.scores&&s.scores[p.id])||{w:0,l:0,d:0})}))
+    .filter(p=>p.w+p.l+p.d>0)
+    .sort((a,b)=>b.w-a.w || (a.l-b.l))
+    .map((p,i)=>`<div class="lb-row"><span class="lb-rank">${i+1}</span><span class="lb-name">${p.name}</span><span class="lb-record">${p.w}W-${p.l}L-${p.d}D</span></div>`)
+    .join('') || `<p class="muted" style="font-size:13px;">No results yet.</p>`;
+
+  const sidebar = `
+    <div class="card" style="margin-bottom:16px;">
+      <h3 style="font-size:15px;margin-bottom:10px;">Lobby (${active.length})</h3>
+      <div class="row" style="margin-bottom:12px;">
+        <input type="text" id="lobby-name-input" placeholder="${s.lobbyName}" style="font-size:13px;padding:8px 10px;">
+        <button class="btn" style="padding:8px 10px;font-size:12px;" onclick="setLobbyName()">Save</button>
+      </div>
+      <div class="row wrap" style="gap:6px;margin-bottom:12px;">
+        <button class="btn" style="font-size:11px;padding:6px 10px;${s.locked?'border-color:var(--danger);color:var(--danger);':''}" onclick="toggleLock()">${s.locked?'Locked':'Lock room'}</button>
+        <button class="btn" style="font-size:11px;padding:6px 10px;${s.allowHostPlay?'border-color:var(--mint);color:var(--mint);':''}" onclick="toggleHostPlay()">${s.allowHostPlay?'You can play':'You: spectating'}</button>
+        <button class="btn danger" style="font-size:11px;padding:6px 10px;" onclick="resetLobby()">Reset</button>
+      </div>
+      ${rows}
+    </div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:12px;">Leaderboard</h3>${leaderboardRows}</div>
+  `;
+
+  const modeTabs = `<div class="mode-tabs">
+    <button class="mode-tab ${s.mode==='freeform'?'active':''}" onclick="backToFreeform()">Freeform</button>
+    <button class="mode-tab ${s.mode.startsWith('ffa')?'active':''}" onclick="document.getElementById('ffa-setup-toggle').style.display='block'">FFA</button>
+    <button class="mode-tab ${s.mode.startsWith('elimination')?'active':''}" onclick="startElimination()">Elimination</button>
+  </div>`;
+
+  let mainContent = '';
+  if(s.mode === 'freeform'){
+    const gridHtml = activeGames.length>0
+      ? `<div class="match-grid">${activeGames.map(([id,g])=>matchTile(id,g,myUid)).join('')}</div>`
+      : `<p class="muted">No matches running. Auto-pair everyone, or click "Match" next to a player in the lobby.</p>`;
+    mainContent = `
+      ${modeTabs}
+      <div id="ffa-setup-toggle" style="display:none;margin-bottom:16px;" class="card">
+        <p class="muted" style="margin-bottom:8px;">Free-for-all: everyone gets auto-paired repeatedly until time runs out.</p>
+        <div class="row" style="align-items:center;">
+          <input type="number" id="ffa-minutes" value="5" min="1" style="max-width:100px;">
+          <span class="muted">minutes</span>
+          <button class="btn primary" onclick="startFFA()">Start FFA</button>
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-size:16px;">Live matches (${activeGames.length})</h3>
+        <button class="btn primary" onclick="autoPairOnce()">Auto-pair everyone</button>
+      </div>
+      ${gridHtml}
+    `;
+  } else if(s.mode === 'ffa'){
+    const remaining = Math.max(0, Math.ceil((s.ffaEndsAt - Date.now()/1000)));
+    const mins = Math.floor(remaining/60), secs = remaining%60;
+    mainContent = `
+      ${modeTabs}
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-size:16px;">FFA running — ${mins}:${secs.toString().padStart(2,'0')} left</h3>
+        <button class="btn danger" onclick="endFFA()">End now</button>
+      </div>
+      <div class="match-grid">${activeGames.map(([id,g])=>matchTile(id,g,myUid)).join('')}</div>
+    `;
+  } else if(s.mode === 'ffa-ended'){
+    mainContent = `
+      ${modeTabs}
+      <div class="card" style="text-align:center;">
+        <p class="eyebrow">FFA results</p>
+        <h2 style="font-size:22px;margin-bottom:16px;">Final leaderboard</h2>
+        ${leaderboardRows}
+        <button class="btn primary" style="margin-top:16px;" onclick="backToFreeform()">Back to freeform</button>
+      </div>
+    `;
+  } else if(s.mode === 'elimination' || s.mode === 'elimination-ended'){
+    const bracket = s.bracket;
+    const rounds = bracket?.rounds || [];
+    const current = rounds[rounds.length-1] || [];
+    const allDecided = current.every(m=>m.winner);
+    const bracketCols = rounds.map((rnd,ri)=>`
+      <div class="bracket-round">
+        <p class="muted" style="font-size:11px;">Round ${ri+1}</p>
+        ${rnd.map(m=>`<div class="bracket-match">
+          <div class="p ${m.winner===m.p1?'winner':''}">${m.p1name}</div>
+          <div class="p ${m.winner===m.p2?'winner':''}">${m.p2name||'bye'}</div>
+        </div>`).join('')}
+      </div>`).join('');
+    mainContent = `
+      ${modeTabs}
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-size:16px;">${s.mode==='elimination-ended'?'Champion crowned':'Elimination bracket'}</h3>
+        ${s.mode==='elimination' ? `<button class="btn primary" ${allDecided?'':'disabled'} onclick="advanceBracketRound()">Advance round</button>` : ''}
+      </div>
+      ${s.mode==='elimination-ended' ? `<div class="card" style="text-align:center;margin-bottom:16px;"><p class="eyebrow">Champion</p><h2 style="font-size:24px;color:var(--gold);">🏆 ${players.find(p=>p.id===bracket?.champion)?.name || '—'}</h2></div>` : ''}
+      <div class="bracket-cols">${bracketCols}</div>
+      <div class="match-grid" style="margin-top:16px;">${activeGames.map(([id,g])=>matchTile(id,g,myUid)).join('')}</div>
+    `;
+  }
+
+  app.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;margin-bottom:20px;">
+      <div>
+        <p class="eyebrow">${s.lobbyName}</p>
+        <div class="row" style="align-items:center;gap:10px;">
+          <div class="code-display">${s.code}</div>
+          <button class="btn" style="padding:8px 12px;font-size:12px;" onclick="copyToClipboard('${s.code}','Join code')"><i class="ti ti-copy"></i> Copy</button>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <p class="eyebrow">Host key</p>
+        <div class="row" style="gap:8px;">
+          <p style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--surface3);padding:6px 10px;border-radius:8px;margin:0;">${myHostToken || ''}</p>
+          <button class="btn" style="padding:6px 10px;font-size:11px;" onclick="copyToClipboard('${myHostToken}','Host key')">Copy</button>
+        </div>
+        <p class="muted" style="font-size:11px;max-width:220px;margin-top:4px;">Save this to resume hosting from any browser.</p>
+      </div>
+    </div>
+    <div class="layout"><div class="sidebar">${sidebar}</div><div class="main">${mainContent}</div></div>
+  `;
+}
+
+function renderPlayer(s, players){
+  const games = s.games || {};
+  const myGameEntry = Object.entries(games).find(([id,g])=>(g.p1===myUid||g.p2===myUid)&&!g.winner);
+  const myFinishedEntry = Object.entries(games).filter(([id,g])=>(g.p1===myUid||g.p2===myUid)).sort((a,b)=>b[1].createdAt-a[1].createdAt)[0];
+  const others = Object.entries(games).filter(([id])=>id!==(myGameEntry?.[0]));
+
+  let mainBlock = '';
+  if(myGameEntry){
+    const [mid,g] = myGameEntry;
+    const mySymbol = g.p1===myUid ? g.p1symbol : g.p2symbol;
+    mainBlock = `<p class="muted" style="margin-bottom:10px;">You're playing as ${mySymbol}</p>${boardHTML(g,mySymbol,mid,300,60)}`;
+  } else if(myFinishedEntry && myFinishedEntry[1].winner){
+    const g = myFinishedEntry[1];
+    mainBlock = `<p class="muted" style="margin-bottom:10px;">Last match result</p>${boardHTML(g,null,myFinishedEntry[0],260,50)}${matchStatusLine(g)}`;
+  } else {
+    mainBlock = `<p class="muted">Waiting for the host to start a match.</p>`;
+  }
+
+  const spectateGrid = others.length>0
+    ? `<div style="margin-top:24px;"><p class="eyebrow" style="text-align:center;">Other live matches</p><div class="match-grid">${others.map(([id,g])=>matchTile(id,g,myUid)).join('')}</div></div>`
+    : '';
+
+  app.innerHTML = `
+    <div class="center">
+      <p class="eyebrow">${s.lobbyName} · ${s.code}</p>
+      <h1 style="font-size:22px;margin-bottom:2px;">${myName}</h1>
+      <div style="margin-bottom:16px;">${statBadges(myUid, s.scores)}</div>
+      ${mainBlock}
+    </div>
+    ${spectateGrid}
+  `;
+}
+
+render('landing');
+</script>
+</body>
+</html>
